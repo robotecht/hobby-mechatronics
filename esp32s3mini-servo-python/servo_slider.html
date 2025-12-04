@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<body style="text-align:center; font-family:Arial;">
+  <h2>ESP32 Servo Controller (USB Serial)</h2>
+
+  <button id="connectBtn">Connect to ESP32</button>
+  <br><br>
+
+  <h3>Manual Control</h3>
+  <input type="range" min="0" max="180" value="90" id="servoSlider" style="width:80%;">
+  <p>Angle: <span id="angleVal">90</span>°</p>
+
+  <h3>Auto Sweep</h3>
+  Start Angle: <input id="startInput" type="number" min="0" max="180" value="0"><br><br>
+  End Angle: <input id="endInput" type="number" min="0" max="180" value="180"><br><br>
+
+  <button id="startBtn">Start Sweep</button>
+  <button id="stopBtn">Stop</button>
+
+<script>
+let port;
+let writer;
+
+async function sendCommand(cmd) {
+  if (writer) {
+    await writer.write(new TextEncoder().encode(cmd + "\n"));
+  }
+}
+
+document.getElementById("connectBtn").onclick = async () => {
+  port = await navigator.serial.requestPort();
+  await port.open({ baudRate: 115200 });
+  writer = port.writable.getWriter();
+};
+
+// --- Manual Slider ---
+const slider = document.getElementById("servoSlider");
+const angle = document.getElementById("angleVal");
+
+slider.oninput = function() {
+  angle.innerHTML = this.value;
+  sendCommand("M" + this.value); // M = Manual move
+};
+
+// --- Auto Sweep Buttons ---
+document.getElementById("startBtn").onclick = () => {
+  const s = document.getElementById("startInput").value;
+  const e = document.getElementById("endInput").value;
+  sendCommand("S" + s + "," + e); // S = Start sweep
+};
+
+document.getElementById("stopBtn").onclick = () => {
+  sendCommand("X"); // X = stop sweep
+};
+</script>
+</body>
+</html>
